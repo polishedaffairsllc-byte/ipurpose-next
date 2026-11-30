@@ -13,10 +13,17 @@ export default function PurposeArticleTemplate({ page, article }: {
   article: NonNullable<PurposePage['article']>;
 }) {
   const date = process.env.PURPOSE_ARTICLE_DEPLOY_DATE;
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+  // GitHub's isolated, non-deploying CI build has no actual publication date.
+  // Never allow the missing-date exception in a Vercel deployment.
+  const testBuild = process.env.GITHUB_ACTIONS === 'true'
+    && process.env.CI === 'true' && !process.env.VERCEL_ENV;
+  if (date ? !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+    || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
+    : !testBuild) {
     throw new Error('Set PURPOSE_ARTICLE_DEPLOY_DATE to the real deployment date (YYYY-MM-DD).');
   }
-  const displayDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+  const displayDate = date ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`)) : undefined;
   const url = getCanonicalUrl(`/purpose/${page.slug}`);
   const structuredData = [
     {
@@ -27,7 +34,7 @@ export default function PurposeArticleTemplate({ page, article }: {
       inLanguage: 'en-US', articleSection: 'Purpose',
       author: { '@type': 'Person', name: purposeAuthor.name, url: getCanonicalUrl('/about') },
       publisher: { '@type': 'Organization', name: 'iPurpose', url: getCanonicalUrl('/') },
-      datePublished: date, dateModified: date,
+      ...(date ? { datePublished: date, dateModified: date } : {}),
     },
     purposeBreadcrumbs(page.heading, page.slug),
   ];
@@ -55,7 +62,7 @@ export default function PurposeArticleTemplate({ page, article }: {
           <h1 className="purpose:mb-6 purpose:font-italiana purpose:text-display-h2 purpose:text-indigoDeep">{page.heading}</h1>
           <PurposeBody blocks={article.intro} />
           <p className="purpose:mt-6 purpose:text-sm">{purposeAuthor.byline}</p>
-          <p className="purpose:mt-3 purpose:text-sm">Published <time dateTime={date}>{displayDate}</time> · Last updated <time dateTime={date}>{displayDate}</time></p>
+          {date && <p className="purpose:mt-3 purpose:text-sm">Published <time dateTime={date}>{displayDate}</time> · Last updated <time dateTime={date}>{displayDate}</time></p>}
         </header>
         <div data-purpose-position="inline"><PurposeBody blocks={page.body} /></div>
         <section aria-labelledby="purpose-cta-heading" className="purpose:mt-12 purpose:rounded-2xl purpose:border purpose:border-indigoDeep/20 purpose:bg-lavenderViolet/10 purpose:px-5 purpose:py-8 purpose:sm:px-8 purpose:sm:py-10">
