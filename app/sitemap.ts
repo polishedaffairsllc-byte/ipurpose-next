@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { purposePages } from '@/content/purpose';
+import { getPurposeSitemapPages } from '@/content/purpose';
 import { getCanonicalUrl } from '@/lib/canonical';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.8,
     },
-    ...purposePages.map((page) => ({
+    ...getPurposeSitemapPages().map((page) => ({
       url: getCanonicalUrl(`/purpose/${page.slug}`),
       changeFrequency: 'monthly' as const,
       priority: page.slug === 'what-is-my-purpose' ? 0.9 : 0.7,

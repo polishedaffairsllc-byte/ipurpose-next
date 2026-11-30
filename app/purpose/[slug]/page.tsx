@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getPurposePage, purposePages } from '@/content/purpose';
+import { getPurposePage, purposeRoutePages } from '@/content/purpose';
 import { getCanonicalUrl } from '@/lib/canonical';
 import PurposeBody, { purposeLinkClass } from '../_components/PurposeBody';
 import PurposeCta from '../_components/PurposeCta';
 import { purposeBreadcrumbs, purposeMetadata } from '../seo';
+import PurposeArticleTemplate from '../_components/PurposeArticleTemplate';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return purposePages.map(({ slug }) => ({ slug }));
+  return purposeRoutePages.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function PurposeArticle({ params }: Props) {
   const page = getPurposePage((await params).slug);
   if (!page) notFound();
+  if (page.article) return <PurposeArticleTemplate page={page} article={page.article} />;
   const url = getCanonicalUrl(`/purpose/${page.slug}`);
   const structuredData = [
     {

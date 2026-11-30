@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../content/purpose/source.md', import.meta.url), 'utf8');
+const pilotSource = await readFile(new URL('../content/purpose/cluster-source.md', import.meta.url), 'utf8');
 const chunks = source.split(/^## PAGE \d+:.*\n/m).slice(1);
 const pages = [];
 const normalize = (value) => value.replace(/^\|[-| ]+\|\s*$/gm, '').replace(/\s+/g, ' ').trim();
@@ -24,8 +25,17 @@ for (const chunk of chunks) {
   assert.equal(page.description, chunk.match(/\*\*Meta description:\*\* (.*)/)[1]);
   const original = chunk.split('\n---')[0].split(`# ${page.heading}\n`)[1];
   const rebuilt = [...page.body.map(markdown), `## ${page.cta.heading}`, ...page.cta.body.map(markdown), ...(page.cta.label ? [`**[${page.cta.label}]**`] : []), ...page.afterCta.map(markdown)].join('\n');
-  assert.equal(normalize(rebuilt), normalize(original), `${slug}: copy changed`);
-  assert.equal(new Set(page.related).size, 3);
+  if (page.article) {
+    const plain = (text) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    const expected = pilotSource.split(`## ${slug}\n\n`)[1].split('\n\n## ')[0];
+    const text = (blocks) => blocks.map((block) => block.text || block.items.join(' ')).join(' ');
+    assert.equal(normalize(plain([page.heading, text(page.article.intro), text(page.body), page.cta.heading, text(page.cta.body)].join(' '))), normalize(expected), `${slug}: revised copy changed`);
+  } else {
+    const crossLink = ' If you know something needs to change but fear is blocking your next move, [What Do I Do When I Feel Stuck?](/purpose/feeling-stuck) focuses on that decision.';
+    assert.equal(normalize(rebuilt.replace(crossLink, '')), normalize(original), `${slug}: copy changed`);
+  }
+  assert.equal(new Set(page.related).size, page.related.length);
+  assert(page.related.length >= 3 && page.related.length <= 4);
   assert(!page.related.includes(slug));
   if (slug !== 'what-is-my-purpose') assert(page.related.includes('what-is-my-purpose'));
   pages.push(page);
@@ -33,10 +43,10 @@ for (const chunk of chunks) {
 assert.equal(pages.length, 7);
 assert.equal(new Set(pages.map((page) => page.title)).size, 7);
 assert.equal(new Set(pages.map((page) => page.description)).size, 7);
-const slugs = new Set(pages.map((page) => page.slug));
+const slugs = new Set([...pages.map((page) => page.slug), 'feeling-stuck', 'feeling-lost-in-life', 'how-do-i-find-my-purpose', 'what-should-i-do-with-my-life', 'find-direction-in-life']);
 for (const page of pages) {
   for (const slug of page.related) assert(slugs.has(slug));
-  for (const [, href] of JSON.stringify(page).matchAll(/\]\(([^)]+)\)/g)) assert(slugs.has(href.replace('/purpose/', '')), href);
+  for (const [, href] of JSON.stringify(page).matchAll(/\]\(([^)]+)\)/g)) assert(href === '/purpose' || href === '/clarity-check' || slugs.has(href.replace('/purpose/', '')), href);
 }
 console.log('PASS: exact source copy, metadata, CTA labels and all purpose links for seven articles.');
 

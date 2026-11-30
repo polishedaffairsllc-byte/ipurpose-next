@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+
+const base = process.env.BASE_URL?.replace(/\/$/, '');
+assert(base && (new URL(base).hostname.endsWith('.vercel.app') || ['localhost', '127.0.0.1'].includes(new URL(base).hostname)), 'Set BASE_URL to a preview deployment or local server.');
+const out = process.env.PURPOSE_ARTIFACTS || '/private/tmp/purpose-pilot-verification';
+await mkdir(out, { recursive: true });
+const decode = (text) => text.replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"');
+const results = [];
+const cluster = ['what-is-my-purpose', 'how-do-i-find-my-purpose', 'feeling-lost-in-life', 'feeling-stuck', 'what-should-i-do-with-my-life', 'find-direction-in-life'];
+const verifiedLinks = new Set();
+for (const slug of cluster) {
+  const source = await readFile(new URL(`../content/purpose/${slug}.ts`, import.meta.url), 'utf8');
+  const page = JSON.parse(source.split('const page = ')[1].split(' satisfies PurposePage;')[0]);
+  const path = `/purpose/${slug}`;
+  const response = await fetch(`${base}${path}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
+  assert.match(response.headers.get('content-security-policy') || '', /script-src 'self'/);
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.equal(decode(html.match(/<title>(.*?)<\/title>/s)[1]), page.title);
+  assert.equal(decode(html.match(/name="description" content="(.*?)"/s)[1]), page.description);
+  assert.equal(decode(html.match(/property="og:title" content="(.*?)"/s)[1]), page.title);
+  assert.equal(decode(html.match(/property="og:description" content="(.*?)"/s)[1]), page.description);
+  const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(canonicals, [`https://ipurposesoul.com${path}`]);
+  assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1);
+  assert(html.includes(page.heading));
+  const plain = (text) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ').trim();
+  const visibleArticle = decode(html.match(/<article[\s\S]*?<\/article>/)[0].replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ');
+  for (const block of [...page.article.intro, ...page.body, ...page.cta.body]) {
+    for (const text of block.text ? [block.text] : block.items) assert(visibleArticle.includes(plain(text)), `Missing raw HTML copy: ${text.slice(0, 35)}`);
+  }
+  const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((match) => JSON.parse(match[1]));
+  const article = schemas.find((schema) => schema['@type'] === 'Article');
+  const breadcrumb = schemas.find((schema) => schema['@type'] === 'BreadcrumbList');
+  assert.equal(article.author.name, 'Renita Hamilton');
+  assert.equal(article.publisher.name, 'iPurpose');
+  assert.equal(article.datePublished, process.env.PURPOSE_ARTICLE_DEPLOY_DATE || '2026-10-20');
+  assert.equal(article.dateModified, article.datePublished);
+  assert.deepEqual(breadcrumb.itemListElement.map((item) => item.position), [1, 2, 3]);
+  assert.equal(breadcrumb.itemListElement.at(-1).item, canonicals[0]);
+  const mainHtml = html.match(/<main id="purpose-content"[\s\S]*?<\/main>/)[0];
+  const destinations = [...mainHtml.matchAll(/href="(\/[^"]*)"/g)].map((match) => decode(match[1]));
+  for (const href of new Set(destinations)) {
+    assert(!href.includes('utm_'));
+    if (verifiedLinks.has(href)) continue;
+    const linked = await fetch(`${base}${href}`);
+    assert.equal(linked.status, 200, href);
+    const linkedHtml = await linked.text();
+    if (href === '/purpose' || href.startsWith('/purpose/')) assert(linkedHtml.includes('id="purpose-content"'), href);
+    verifiedLinks.add(href);
+  }
+  await writeFile(`${out}/${slug}.html`, html);
+  await writeFile(`${out}/${slug}.jsonld.json`, JSON.stringify({ article, breadcrumb }, null, 2));
+  results.push({ path, status: response.status, title: page.title, description: page.description, canonical: canonicals[0], robots: 'noindex, nofollow', xRobotsTag: response.headers.get('x-robots-tag'), articleTextInRawHtml: true, articleSchema: article, breadcrumbSchema: breadcrumb, links: [...new Set(destinations)] });
+}
+const sitemapResponse = await fetch(`${base}/sitemap.xml`);
+const sitemap = await sitemapResponse.text();
+assert.equal(sitemapResponse.status, 200);
+assert.equal((sitemap.match(/<loc>https:\/\/ipurposesoul\.com\/purpose\/what-is-my-purpose<\/loc>/g) || []).length, 1);
+for (const slug of cluster.slice(1)) assert(!sitemap.includes(`/purpose/${slug}`));
+assert(!sitemap.includes(new URL(base).hostname));
+const hubResponse = await fetch(`${base}/purpose`);
+const hub = await hubResponse.text();
+const hubMain = hub.match(/<main id="purpose-content"[\s\S]*?<\/main>/)[0];
+const grid = hubMain.match(/<section aria-labelledby="purpose-guides"[\s\S]*?<\/section>/)[0];
+const cardLinks = [...grid.matchAll(/href="(\/purpose\/[^"]+)"/g)].map(m => m[1]);
+assert.equal((grid.match(/<ol /g) || []).length, 1);
+assert.equal(cardLinks.length, 12); assert.equal(new Set(cardLinks).size, 12);
+for (const slug of cluster) assert(cardLinks.includes(`/purpose/${slug}`));
+assert.equal(cardLinks.filter(href => href === '/purpose/what-is-my-purpose').length, 1);
+assert(hubMain.includes('Explore Purpose &amp; Direction'));
+assert.equal((hubMain.match(/data-purpose-cta="index"/g) || []).length, 1);
+assert(hubMain.includes('Take the Clarity Check'));
+await writeFile(`${out}/hub.html`, hub);
+await writeFile(`${out}/sitemap.xml`, sitemap);
+await writeFile(`${out}/http-report.json`, JSON.stringify({ base, pages: results, hub: { gridCount: 1, cardCount: 12, cornerstoneCardCount: 1, originalCtaPresent: true, cardLinks }, sitemap: { existingArticleCount: 1, unpublishedRoutesIncluded: false, previewHostnameIncluded: false } }, null, 2));
+console.log('PASS: all six cluster pages and the integrated hub, raw HTML copy, metadata, canonical, noindex meta/header, preview CSP, schema, real internal links and sitemap isolation.');
+console.log(`Evidence: ${out}`);
