@@ -8,7 +8,9 @@ export function purposeMetadata(title: string, description: string, path: string
     title: { absolute: title },
     description,
     alternates: { canonical: url },
-    robots: { index: true, follow: true },
+    robots: process.env.VERCEL_ENV === 'preview' || process.env.PURPOSE_PILOT_PREVIEW === '1'
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
     openGraph: { title, description, url, type: article ? 'article' : 'website', siteName: 'iPurpose', locale: 'en_US', images },
     twitter: { card: 'summary', title, description, images: images.map((image) => image.url) },
   };

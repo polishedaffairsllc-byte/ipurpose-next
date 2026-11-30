@@ -6,144 +6,100 @@ const page = {
   "description": "Wondering what your purpose is? Learn what life purpose really means, why it feels hard to name, and how to start finding yours today.",
   "heading": "What Is My Purpose?",
   "summary": "Learn what purpose means and notice the clues already in your life.",
+  "article": {
+    "intro": [
+      {
+        "type": "paragraph",
+        "text": "If you have ever asked yourself, \"What is my purpose?\", you are asking one of the most human questions there is."
+      }
+    ],
+    "primaryDestination": "/purpose"
+  },
   "body": [
     {
       "type": "paragraph",
-      "text": "If you've ever asked yourself this question, you're not behind and you're not broken. You're paying attention."
+      "text": "The question often shows up during a transition. A career may no longer fit. A goal you worked hard for may not feel the way you expected. Your responsibilities may have changed. Or you may simply have a persistent sense that there should be more connection between who you are and how you are living."
     },
     {
       "type": "paragraph",
-      "text": "Most people ask it at a turning point: after a loss, a job change, a season of burnout, or a quiet moment when life looks fine on paper but feels a little hollow. The question isn't a sign something is wrong. It's a sign something in you wants to be lived more fully."
+      "text": "Purpose does not have to mean one perfect career or one dramatic calling. At [iPurpose](/purpose), we think of purpose as the relationship between what matters to you, what you are naturally drawn toward, who or what you want to serve, and the kind of impact you want your life to have."
     },
     {
       "type": "h2",
-      "text": "What \"purpose\" actually means"
+      "text": "Purpose Is Bigger Than a Job Title"
     },
     {
       "type": "paragraph",
-      "text": "Purpose is the reason behind your effort. It's the thread that connects what you care about, what you're good at, and who you want to help or become."
+      "text": "A career can be one expression of purpose, but your purpose is not confined to your occupation. It may show up in the way you lead, the problems you feel compelled to solve, the people you naturally support, the things you create, the communities you want to strengthen, or the ideas you keep returning to."
     },
     {
       "type": "paragraph",
-      "text": "It is not a single job title. It is not one perfect answer you find on a mountaintop. For most people, purpose is a direction that gets clearer as you move toward it."
+      "text": "The form can change while the deeper thread stays the same. Someone whose purpose involves helping people feel understood might express it through teaching, counseling, advocacy, leadership, writing, design, entrepreneurship, or caregiving. That is why searching only for the right job can make purpose harder to see."
     },
     {
       "type": "h2",
-      "text": "Purpose, passion, and calling"
+      "text": "Look for the Patterns Already Present"
     },
     {
       "type": "paragraph",
-      "text": "These words get mixed up, so here's a simple way to separate them:"
+      "text": "You may not need to invent your purpose. You may need to recognize it. Start with a few questions:"
     },
     {
       "type": "list",
       "ordered": false,
       "items": [
-        "**Passion** is what energizes you.",
-        "**Calling** is what you feel pulled to answer.",
-        "**Purpose** is the larger \"why\" that can hold both, and it can show up in many different roles over a lifetime."
+        "What do people regularly come to me for?",
+        "What problems are hard for me to ignore?",
+        "What kind of work gives me energy even when it takes effort?",
+        "What have I lived through that changed how I understand people or the world?",
+        "Which values do I want my decisions to reflect?"
       ]
     },
     {
       "type": "paragraph",
-      "text": "You can have purpose without a dramatic calling. Many people live purposefully in ordinary, steady ways."
+      "text": "You are not trying to write a perfect purpose statement. You are looking for repetition, because repeating signals tell you a great deal. If you want a place to start with the values question, the [personal values guide](/purpose/personal-values) can help."
     },
     {
       "type": "h2",
-      "text": "Why it feels so hard to name"
+      "text": "Purpose Often Becomes Clear Through Action"
     },
     {
       "type": "paragraph",
-      "text": "A few honest reasons:"
+      "text": "It is tempting to wait until you understand everything before you move. Clarity usually develops the other way around. You notice something, test it, learn, and adjust, and then you understand more than you did before."
     },
     {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "**You've been doing what was needed, not what was true.** Years of responsibility can bury your own preferences.",
-        "**You're looking for one big answer.** Purpose usually shows up in pieces.",
-        "**You've been told to follow your passion,** when what you needed was to notice your patterns.",
-        "**You're tired.** It's hard to hear yourself when you're running on empty."
-      ]
+      "type": "paragraph",
+      "text": "A meaningful experiment can be small: volunteering, starting a small project, talking with someone doing work that interests you, taking a course, or helping someone with a skill you naturally use. You do not need the whole map. You need enough clarity for the [next aligned step](/purpose/find-direction-in-life). When you are ready to turn what you notice into action, [how to turn purpose into action](/purpose/purpose-into-action) picks up from here."
     },
     {
       "type": "h2",
-      "text": "Three clues hiding in your own life"
+      "text": "Start With What Is Already True"
     },
     {
       "type": "paragraph",
-      "text": "You don't need to invent your purpose. You can notice it."
+      "text": "Begin with your actual life: your values, strengths, experiences, curiosity, frustrations, and hopes, and the people and problems you care about. Purpose often becomes visible where those begin to overlap."
     },
     {
       "type": "paragraph",
-      "text": "**What do you keep returning to?** Look at the topics, problems, and people you come back to again and again, even when no one is asking you to."
-    },
-    {
-      "type": "paragraph",
-      "text": "**What do people bring to you?** The questions friends and coworkers ask you often point to a strength you treat as ordinary."
-    },
-    {
-      "type": "paragraph",
-      "text": "**What stays with you?** Think of moments when you felt most like yourself. What were you doing, and who were you doing it for?"
-    },
-    {
-      "type": "h2",
-      "text": "A starting exercise"
-    },
-    {
-      "type": "paragraph",
-      "text": "Take ten minutes with a pen and paper. Finish these sentences without editing yourself:"
-    },
-    {
-      "type": "list",
-      "ordered": false,
-      "items": [
-        "I feel most alive when...",
-        "The problem I can't stop thinking about is...",
-        "People thank me for...",
-        "If fear weren't in the way, I would..."
-      ]
-    },
-    {
-      "type": "paragraph",
-      "text": "Read your answers out loud. Circle any word that shows up more than once. That's your first clue."
-    },
-    {
-      "type": "h2",
-      "text": "Where to go from here"
-    },
-    {
-      "type": "paragraph",
-      "text": "Purpose gets clearer in layers. These pages walk you through each one:"
-    },
-    {
-      "type": "list",
-      "ordered": false,
-      "items": [
-        "[How to Identify Your Personal Values](/purpose/personal-values)",
-        "[How to Write a Personal Mission Statement](/purpose/personal-mission-statement)",
-        "[Life Purpose vs. Goals](/purpose/life-purpose-vs-goals)",
-        "[Self-Reflection Questions That Actually Help](/purpose/self-reflection-questions)",
-        "[How to Find Your Purpose When You Feel Stuck](/purpose/find-purpose-when-stuck)",
-        "[How to Turn Your Purpose Into Action](/purpose/purpose-into-action)"
-      ]
+      "text": "That movement from reflection to action is part of the iPurpose approach, Soul → Systems → AI™. First understand what is true for you. Then build the decisions, habits, and structures that support it."
     }
   ],
   "cta": {
-    "heading": "Ready for your next aligned step?",
+    "heading": "Your Next Step",
+    "label": "Take the Clarity Check",
     "body": [
       {
         "type": "paragraph",
-        "text": "If you're shaping work or a business around what matters to you, the free Clarity Check can help. It looks at your direction, your systems, and where AI could help, so you can see what your business needs next. If you're here for personal clarity, the guides above are the best place to start, and you can take your time with them."
+        "text": "If you want to look at the signals already present in your life, continue into the [iPurpose Purpose experience](/purpose). If the bigger issue is that you feel unclear about what needs attention first, take the [Clarity Check](/clarity-check)."
       }
-    ],
-    "label": "Take the Clarity Check"
+    ]
   },
   "afterCta": [],
   "related": [
-    "personal-values",
-    "personal-mission-statement",
-    "self-reflection-questions"
+    "how-do-i-find-my-purpose",
+    "find-direction-in-life",
+    "what-should-i-do-with-my-life",
+    "personal-values"
   ]
 } satisfies PurposePage;
 

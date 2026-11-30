@@ -21,7 +21,7 @@ export default function PurposeHub() {
         <p className="purpose:mt-6">You don&apos;t need one perfect answer. Start with what matters to you, notice the clues in your own life, and choose a next step that fits.</p>
       </header>
       <section aria-labelledby="purpose-guides">
-        <h2 id="purpose-guides" className="purpose:mb-6 purpose:font-italiana purpose:text-display-h2 purpose:text-indigoDeep">Explore your purpose</h2>
+        <h2 id="purpose-guides" className="purpose:mb-6 purpose:font-italiana purpose:text-display-h2 purpose:text-indigoDeep">Explore Purpose &amp; Direction</h2>
         <ol className="purpose:grid purpose:list-none purpose:p-0 purpose:gap-6 purpose:md:grid-cols-2">
           {purposePages.map((page, index) => <li key={page.slug} className={`purpose:rounded-2xl purpose:border purpose:border-indigoDeep/20 purpose:p-6 purpose:sm:p-8 ${index === 0 ? 'purpose:bg-lavenderViolet/10 purpose:md:col-span-2' : 'purpose:bg-lightMistGray'}`}>
             {index === 0 && <p className="purpose:mb-3 purpose:text-sm purpose:uppercase purpose:tracking-widest purpose:text-indigoDeep">Start here</p>}

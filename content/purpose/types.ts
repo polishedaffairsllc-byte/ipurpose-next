@@ -13,4 +13,8 @@ export type PurposePage = {
   cta: { heading: string; body: PurposeBlock[]; label?: string };
   afterCta: PurposeBlock[];
   related: string[];
+  article?: {
+    intro: PurposeBlock[];
+    primaryDestination: '/purpose' | '/clarity-check';
+  };
 };

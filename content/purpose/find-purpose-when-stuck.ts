@@ -36,7 +36,7 @@ const page = {
     },
     {
       "type": "paragraph",
-      "text": "Notice which one sounds like you. Naming it takes some of the weight off."
+      "text": "Notice which one sounds like you. Naming it takes some of the weight off. If you know something needs to change but fear is blocking your next move, [What Do I Do When I Feel Stuck?](/purpose/feeling-stuck) focuses on that decision."
     },
     {
       "type": "h2",
