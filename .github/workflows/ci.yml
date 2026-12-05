@@ -86,7 +86,10 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Run launch metrics tests
-        run: npm run test:launch-metrics
+        run: |
+          npm run test:launch-metrics
+          node --conditions=react-server --import tsx --test tests/launch-metrics-mcp.node.ts
+          node --test tests/launch-metrics-feed.test.cjs
 
       - name: Run attribution link tests
         run: node --test tests/attribution-links.test.mjs
@@ -95,9 +98,7 @@ jobs:
         run: node --conditions=react-server --import tsx --test tests/outreach.node.ts tests/outreach-activity.node.ts tests/outreach-feed.test.cjs tests/outreach-recipient-attribution.node.ts tests/knust-partnership.node.ts
 
       - name: Audit dependencies (fail on high vulnerabilities)
-        run: |
-          node --test tests/audit-production.test.mjs
-          node scripts/audit-production.mjs
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Run production build
         run: npm run build
