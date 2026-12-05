@@ -75,6 +75,20 @@ fails closed: MCP requests receive 401 and discovery receives 503.
 
 ## Request security
 
+The canonical production endpoint also exposes `get_mshmltn_website_report` to
+the same verified owner when `MSHMLTN_REPORT_RELAY_OWNER_EMAIL` is set to the
+approved owner email in Vercel's project-level Production environment. The
+optional `MSHMLTN_REPORT_RELAY_OWNER_SUB` can pin the Auth0 subject. The report
+relays to `https://mshmltn.com/api/website-report-relay` with a Vercel OIDC token
+whose audience is the relay URL. The MsHmltn project holds the Google workload
+identity. The iPurpose OAuth scope and feed stay independent of the relay.
+
+Use `period` with `today` or `this_week`, `days` with 1, 7, 28 or 90 and an
+optional `end`, or an inclusive custom `start` and `end` in `YYYY-MM-DD` format.
+Rolling windows default to 28 days through yesterday in Eastern Time. GA4
+reports in Eastern Time. The Search Console API uses Pacific Time for the same
+date labels and may return preliminary or empty data for recent dates.
+
 The resource server checks RS256 signature, configured issuer, exact audience,
 expiry, issued-at time (maximum age 15 minutes), configured OAuth client ID,
 signed verified-email claims, and the read-only scope. Neither website cookies,

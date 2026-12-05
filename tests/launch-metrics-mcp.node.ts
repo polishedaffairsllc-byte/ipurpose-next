@@ -8,6 +8,7 @@ import {
   protectedResourceMetadata, VERIFIED_CLAIM,
 } from '../lib/launch-metrics/mcp';
 import { GET, POST } from '../app/api/mcp/route';
+import { getMsHmltnWebsiteReport, msHmltnReportInput } from '../lib/launch-metrics/mshmltn-report';
 
 // All credentials/keys in these tests are synthetic. No production network calls.
 const FEED_SECRET = 'synthetic-feed-secret-for-tests-only';
@@ -169,6 +170,101 @@ test('unknown tools and extra arguments cannot select an upstream URL or perform
     assert.ok(body.error || body.result?.isError);
   }
   assert.equal(calls, 0);
+});
+
+const websiteReport = {
+  site: { name: 'MsHmltn', gaProperty: '563126708', gaStreamId: '16290599251', measurementId: 'G-4DD5T4HGJ0', searchProperty: 'https://mshmltn.com/' },
+  ga4: { status: 'ok', tables: { totals: { rows: [{ screenPageViews: 123 }] } } },
+  searchConsole: { status: 'ok', types: { web: { totals: { rows: [{ clicks: 12 }] } } } },
+};
+
+test('the existing tool and the new owner-only tool read distinct upstreams', async () => {
+  const calls: number[] = [];
+  const handler = createLaunchMetricsHandler(verify, () => getLaunchMetrics(async () => Response.json(metrics)), undefined, {
+    ownerEmail: OWNER_EMAIL,
+    ownerSubject: 'test-owner',
+    read: async ({ days }) => {
+      assert.equal(days, 7);
+      calls.push(days);
+      return getMsHmltnWebsiteReport({ days }, async () => Response.json(websiteReport), async () => 'synthetic-vercel-token');
+    },
+  });
+  const owner = `Bearer ${await token()}`;
+  const otherSubject = `Bearer ${await token({ sub: 'different-subject' })}`;
+  const allowed = await rpcBody(await handler(rpc(owner, 'tools/list', {})));
+  const legacyOnly = await rpcBody(await handler(rpc(otherSubject, 'tools/list', {})));
+  assert.deepEqual(allowed.result.tools.map((tool: { name: string }) => tool.name), ['get_launch_metrics', 'get_mshmltn_website_report']);
+  assert.deepEqual(allowed.result.tools[0], legacyOnly.result.tools[0]);
+  assert.deepEqual(legacyOnly.result.tools.map((tool: { name: string }) => tool.name), ['get_launch_metrics']);
+  assert.equal(allowed.result.tools[1].annotations.readOnlyHint, true);
+  assert.deepEqual(allowed.result.tools[1]._meta.securitySchemes, [{ type: 'oauth2', scopes: [MCP_SCOPE] }]);
+
+  const msHmltn = { name: 'get_mshmltn_website_report', arguments: { days: 7 } };
+  const notOwner = await rpcBody(await handler(rpc(otherSubject, 'tools/call', msHmltn)));
+  assert.ok(notOwner.error || notOwner.result?.isError);
+  const overridesProperty = await rpcBody(await handler(rpc(owner, 'tools/call', {
+    ...msHmltn, arguments: { ...msHmltn.arguments, property: '525662576' },
+  })));
+  assert.ok(overridesProperty.error || overridesProperty.result?.isError);
+  assert.deepEqual(calls, []);
+
+  const [original, separate] = await Promise.all([
+    handler(rpc(owner)).then(rpcBody), handler(rpc(owner, 'tools/call', msHmltn)).then(rpcBody),
+  ]);
+  assert.deepEqual(original.result.structuredContent, metrics);
+  assert.deepEqual(separate.result.structuredContent, websiteReport);
+  assert.deepEqual(calls, [7]);
+});
+
+test('the relay client sends only report parameters and rejects cross-site or credential responses', async () => {
+  const input = msHmltnReportInput.parse({ end: '2026-11-24' });
+  const issue = async () => 'synthetic-vercel-token';
+  const result = await getMsHmltnWebsiteReport(input, async (url, init) => {
+    assert.equal(url, 'https://mshmltn.com/api/website-report-relay');
+    assert.equal(init?.method, 'POST');
+    assert.equal(init?.redirect, 'error');
+    assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer synthetic-vercel-token');
+    assert.deepEqual(JSON.parse(String(init?.body)), { days: 28, end: '2026-11-24' });
+    return Response.json(websiteReport);
+  }, issue);
+  assert.equal(result.isError, false);
+  for (const payload of [
+    { ...websiteReport, site: { ...websiteReport.site, gaProperty: '525662576' } },
+    { ...websiteReport, privateHeader: await issue() },
+  ]) {
+    const rejected = await getMsHmltnWebsiteReport(input, async () => Response.json(payload), issue);
+    assert.equal(rejected.isError, true);
+    assert.doesNotMatch(JSON.stringify(rejected), /synthetic-vercel-token|525662576/);
+  }
+});
+
+test('relays custom and Eastern Time preset periods without adding the default day count', async () => {
+  for (const input of [{ period: 'today' }, { period: 'this_week' }, { start: '2026-11-30', end: '2026-12-05' }]) {
+    const result = await getMsHmltnWebsiteReport(msHmltnReportInput.parse(input), async (_url, init) => {
+      assert.deepEqual(JSON.parse(String(init?.body)), input);
+      return Response.json(websiteReport);
+    }, async () => 'synthetic-vercel-token');
+    assert.equal(result.isError, false);
+  }
+  for (const input of [{ period: 'today', days: 7 }, { start: '2026-11-30' },
+    { start: '2026-12-05', end: '2026-11-30' }, { end: '2026-02-30' }]) {
+    assert.equal(msHmltnReportInput.safeParse(input).success, false);
+  }
+});
+
+test('production can explicitly authorize the existing verified email without changing the old OAuth scope', async () => {
+  const handler = createLaunchMetricsHandler(verify, undefined, undefined, {
+    ownerEmail: OWNER_EMAIL, ownerSubject: undefined,
+    read: async () => assert.fail('discovery should never fetch a report'),
+  });
+  const auth = `Bearer ${await token()}`;
+  const list = await rpcBody(await handler(rpc(auth, 'tools/list', {})));
+  assert.equal(list.result.tools[1].name, 'get_mshmltn_website_report');
+  const otherEmail = `Bearer ${await token({ [EMAIL_CLAIM]: 'different@example.com' })}`;
+  assert.equal((await handler(rpc(otherEmail, 'tools/list', {}))).status, 403);
+  const alias = new Request('https://example.vercel.app/api/mcp', rpc(auth, 'tools/list', {}));
+  const aliasList = await rpcBody(await handler(alias));
+  assert.deepEqual(aliasList.result.tools.map((tool: { name: string }) => tool.name), ['get_launch_metrics']);
 });
 
 test('upstream 401/403 and 500 produce sanitized MCP errors without exposing response bodies', async () => {

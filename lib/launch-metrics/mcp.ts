@@ -1,7 +1,8 @@
 import 'server-only';
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
+import { getMsHmltnWebsiteReport, msHmltnReportInput } from './mshmltn-report';
 
 export const MCP_RESOURCE = 'https://ipurposesoul.com/api/mcp';
 export const MCP_METADATA = 'https://ipurposesoul.com/.well-known/oauth-protected-resource/api/mcp';
@@ -142,8 +143,13 @@ export function createLaunchMetricsHandler(
   verify: VerifyOwner = verifyProductionOwner,
   readFeed: typeof getLaunchMetrics = getLaunchMetrics,
   readActivity: typeof getLaunchActivity = getLaunchActivity,
+  msHmltn = {
+    ownerEmail: process.env.VERCEL_ENV === 'production' ? process.env.MSHMLTN_REPORT_RELAY_OWNER_EMAIL : undefined,
+    ownerSubject: process.env.VERCEL_ENV === 'production' ? process.env.MSHMLTN_REPORT_RELAY_OWNER_SUB : undefined,
+    read: getMsHmltnWebsiteReport,
+  },
 ) {
-  const mcp = createMcpHandler(server => {
+  const createHandler = (includeMsHmltn: boolean) => createMcpHandler(server => {
     server.registerTool('get_launch_metrics', {
       title: 'Get iPurpose analytics dashboard',
       description: 'Read the comprehensive iPurpose analytics view: current GA4 traffic, pages, acquisition, events, geography, technology, people/activity summaries, and up to 52 weekly launch snapshots. Optionally page through a People & Activity category. Read-only.',
@@ -154,7 +160,17 @@ export function createLaunchMetricsHandler(
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       _meta: { securitySchemes: [{ type: 'oauth2', scopes: [MCP_SCOPE] }] },
     }, ({ activityKind, cursor }) => activityKind ? readActivity(activityKind, cursor) : readFeed());
+
+    if (includeMsHmltn) server.registerTool('get_mshmltn_website_report', {
+      title: 'Get MsHmltn website analytics',
+      description: 'Read GA4 traffic, engagement, acquisition, landing pages, geography, key events and leads, and Google Search Console Web and Image performance for mshmltn.com.',
+      inputSchema: msHmltnReportInput,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      _meta: { securitySchemes: [{ type: 'oauth2', scopes: [MCP_SCOPE] }] },
+    }, (input) => msHmltn.read(input));
   }, { serverInfo: { name: 'ipurpose-launch-metrics', version: '2.0.0' }, verboseLogs: false, maxSubscriptions: 0 });
+  const mcp = createHandler(false);
+  const extended = msHmltn.ownerEmail === OWNER_EMAIL ? createHandler(true) : undefined;
 
   return async (request: Request): Promise<Response> => {
     const origin = request.headers.get('origin');
@@ -164,7 +180,15 @@ export function createLaunchMetricsHandler(
     try {
       const identity = await verify(token);
       if (identity !== 'owner') return denied(identity === 'forbidden' ? 403 : 401);
-      const response = await mcp(request);
+      let handler = mcp;
+      if (extended && new URL(request.url).origin === 'https://ipurposesoul.com') {
+        const owner = decodeJwt(token);
+        const email = owner[EMAIL_CLAIM];
+        if (typeof email === 'string' && email.toLowerCase() === msHmltn.ownerEmail &&
+            owner[VERIFIED_CLAIM] === true && owner.sub &&
+            (!msHmltn.ownerSubject || owner.sub === msHmltn.ownerSubject)) handler = extended;
+      }
+      const response = await handler(request);
       const headers = new Headers(response.headers);
       for (const [name, value] of Object.entries(PRIVATE_HEADERS)) headers.set(name, value);
       return new Response(response.body, { status: response.status, headers });
