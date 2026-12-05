@@ -25,6 +25,7 @@
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@modelcontextprotocol/server": "2.3.0",
+    "@vercel/oidc": "4.0.7",
     "@vvo/tzdb": "^6.198.0",
     "canvg": "^4.0.3",
     "clsx": "^2.1.1",
@@ -65,6 +66,9 @@
     "vercel": "^49.1.1"
   },
   "overrides": {
-    "undici@6.19.7": "6.29.1"
+    "undici@6.19.7": "6.29.1",
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.5"
+    }
   }
 }
