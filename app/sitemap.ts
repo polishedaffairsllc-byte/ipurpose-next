@@ -91,7 +91,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       '/workshop',
       '/info-session',
       '/support',
-      '/privacy',
+      '/privacy/website',
       '/terms',
       '/disclaimer',
     ].map((path) => ({
