@@ -79,7 +79,7 @@ export default function GoogleReviewPage() {
       <footer className={styles.footer}>
         <div>© iPurpose LLC</div>
         <div className={styles.links}>
-          <a href="/privacy">Privacy</a>
+          <a href="/privacy/website">Privacy</a>
           <a href="/terms">Terms</a>
         </div>
       </footer>

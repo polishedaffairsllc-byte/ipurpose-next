@@ -39,7 +39,7 @@ export function AiPermissionGate({ children }: { children: ReactNode }) {
       {busy ? <p role="status">Checking permission…</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {consent ? <><p>{consent.notice}</p><button type="button" disabled={busy} onClick={() => void choose(!consent.granted)} className="rounded-lg border px-4 py-3">{consent.granted ? 'Withdraw OpenAI permission' : 'Allow sharing with OpenAI'}</button></> : !busy ? <button type="button" onClick={() => void load()}>Retry permission check</button> : null}
-      <p><a href="/privacy">Privacy Policy</a> · <a href="/dashboard">Use other features</a></p>
+      <p><a href="/privacy/website">Privacy Policy</a> · <a href="/dashboard">Use other features</a></p>
     </section>
     {consent?.granted && !busy ? children : null}
   </>;

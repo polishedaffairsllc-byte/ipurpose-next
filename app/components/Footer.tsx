@@ -84,7 +84,7 @@ export default function Footer() {
             <span style={{ fontSize: '28px', color: 'rgba(255, 255, 255, 0.4)', margin: '0 0.5rem' }}>|</span>
             
             <Link
-              href="/privacy"
+              href="/privacy/website"
               className="hover:opacity-80 transition-colors"
               style={{ fontSize: '28px', color: '#FFFFFF' }}
             >
